@@ -74,6 +74,19 @@ return [
             'report' => false,
         ],
 
+        // Filing destination for every applicant-uploaded document (KYC
+        // supporting documents, BizFile PDFs, etc.), regardless of which
+        // ingestion flow received it — all of them go through
+        // DocumentIngestionService, which only ever calls
+        // Storage::disk('supporting_documents'). Same swap-by-env-var
+        // pattern as agreement_library above.
+        'supporting_documents' => [
+            'driver' => 'local',
+            'root' => env('SUPPORTING_DOCUMENTS_PATH', storage_path('app/private/supporting-documents')),
+            'throw' => false,
+            'report' => false,
+        ],
+
     ],
 
     /*

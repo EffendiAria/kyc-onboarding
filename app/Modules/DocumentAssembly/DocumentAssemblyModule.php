@@ -2,12 +2,12 @@
 
 namespace App\Modules\DocumentAssembly;
 
+use App\Services\Documents\DocumentIngestionService;
 use App\Workflow\Contracts\WorkflowModule;
 use App\Workflow\ModuleActionResult;
 use App\Workflow\ModuleManifest;
 use App\Workflow\WorkflowContext;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
@@ -27,6 +27,10 @@ use RuntimeException;
  */
 class DocumentAssemblyModule implements WorkflowModule
 {
+    public function __construct(private readonly DocumentIngestionService $ingestion)
+    {
+    }
+
     public function manifest(): ModuleManifest
     {
         return new ModuleManifest(
@@ -70,11 +74,19 @@ class DocumentAssemblyModule implements WorkflowModule
 
         $pdf = Pdf::loadView($template['view'], $fields);
 
-        $path = 'appointment-letters/'.$context->case->resume_token.'-'.$templateName.'.pdf';
-        Storage::put($path, $pdf->output());
+        $document = $this->ingestion->ingestContents(
+            $context->case,
+            $pdf->output(),
+            $context->case->resume_token.'-'.$templateName.'.pdf',
+            'application/pdf',
+            'appointment_letter',
+            'system_generated',
+            disk: config('filesystems.default'),
+            pathPrefix: 'appointment-letters',
+        );
 
-        $context->set('engagement.appointment_letter_path', $path);
+        $context->set('engagement.appointment_letter_path', $document->file_path);
 
-        return ModuleActionResult::completed(['path' => $path]);
+        return ModuleActionResult::completed(['path' => $document->file_path]);
     }
 }

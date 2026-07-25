@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Onboarding;
 
+use App\Modules\DataSource\BizFile\BizFileParseException;
 use App\Models\OnboardingCase;
 use App\Services\Onboarding\Singpass\MyInfoBusinessAuthenticator;
+use App\Services\Onboarding\Singpass\MyInfoEvidenceService;
 use App\Workflow\WorkflowContext;
 use App\Workflow\WorkflowEngine;
 use Illuminate\Http\RedirectResponse;
@@ -27,8 +29,9 @@ class SourceSelectionController extends OnboardingStepController
         }
 
         $options = $engine->selectableOptions('company-data-acquisition');
+        $bizfileFreshnessPolicy = config('workflows.document_freshness.acra_business_profile');
 
-        return view('onboarding.source-selection', compact('case', 'options'));
+        return view('onboarding.source-selection', compact('case', 'options', 'bizfileFreshnessPolicy'));
     }
 
     public function store(Request $request, OnboardingCase $case, WorkflowEngine $engine): RedirectResponse
@@ -41,10 +44,19 @@ class SourceSelectionController extends OnboardingStepController
 
         $data = $request->validate([
             'step_id' => ['required', 'in:'.$stepIds->implode(',')],
+            'bizfile_document' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
         ]);
 
+        $input = [];
+
+        if ($request->hasFile('bizfile_document')) {
+            $input['uploaded_file'] = $request->file('bizfile_document');
+        }
+
         try {
-            $result = $engine->runStep($case, 'company-data-acquisition', $data['step_id']);
+            $result = $engine->runStep($case, 'company-data-acquisition', $data['step_id'], $input);
+        } catch (BizFileParseException $e) {
+            return back()->withErrors(['step_id' => $e->getMessage()]);
         } catch (RuntimeException $e) {
             return back()->withErrors([
                 'step_id' => 'This option is not available right now ('.$e->getMessage().'). Please choose another option.',
@@ -67,8 +79,12 @@ class SourceSelectionController extends OnboardingStepController
      * constraints), but completion is reported back through the same
      * generic completeStep() every other module uses.
      */
-    public function callback(Request $request, MyInfoBusinessAuthenticator $authenticator, WorkflowEngine $engine): RedirectResponse
-    {
+    public function callback(
+        Request $request,
+        MyInfoBusinessAuthenticator $authenticator,
+        MyInfoEvidenceService $evidenceService,
+        WorkflowEngine $engine,
+    ): RedirectResponse {
         if ($request->filled('error')) {
             return redirect()->route('onboarding.landing')->withErrors([
                 'step_id' => 'Singpass authentication was not completed ('.$request->string('error_description', $request->string('error')).'). Please restart or resume your application and try again.',
@@ -94,8 +110,11 @@ class SourceSelectionController extends OnboardingStepController
             return $redirect;
         }
 
+        $evidence = $evidenceService->capture($case, $result);
+
         (new WorkflowContext($case))->set('company.profile', [
             'source' => 'myinfo',
+            'source_document_id' => $evidence->document_id,
             'data' => $result['data'],
             'field_sources' => $result['field_sources'],
             'parties' => $result['parties'],

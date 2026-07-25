@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Onboarding;
 
 use App\Models\OnboardingCase;
+use App\Services\Documents\DocumentIngestionService;
 use App\Services\Onboarding\DocumentRequirementResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,8 +23,12 @@ class DocumentController extends OnboardingStepController
         return view('onboarding.documents', compact('case', 'requirements', 'uploaded'));
     }
 
-    public function store(Request $request, OnboardingCase $case, DocumentRequirementResolver $resolver): RedirectResponse
-    {
+    public function store(
+        Request $request,
+        OnboardingCase $case,
+        DocumentRequirementResolver $resolver,
+        DocumentIngestionService $ingestion,
+    ): RedirectResponse {
         if ($redirect = $this->guard($case, 'documents')) {
             return $redirect;
         }
@@ -49,18 +54,7 @@ class DocumentController extends OnboardingStepController
                     continue;
                 }
 
-                $path = $file->store('supporting-documents/'.$case->resume_token);
-
-                $case->supportingDocuments()->updateOrCreate(
-                    ['requirement_key' => $requirement['key']],
-                    [
-                        'label' => $requirement['label'],
-                        'file_path' => $path,
-                        'original_filename' => $file->getClientOriginalName(),
-                        'status' => 'uploaded',
-                        'uploaded_at' => now(),
-                    ]
-                );
+                $ingestion->ingest($case, $file, $requirement['key'], $requirement['label']);
             }
         }
 

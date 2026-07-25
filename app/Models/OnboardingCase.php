@@ -36,6 +36,16 @@ class OnboardingCase extends Model
         return $this->hasMany(SupportingDocument::class);
     }
 
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
+    public function myInfoTransactions(): HasMany
+    {
+        return $this->hasMany(MyInfoTransaction::class);
+    }
+
     public function declarations(): HasMany
     {
         return $this->hasMany(Declaration::class);

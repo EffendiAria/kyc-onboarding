@@ -31,6 +31,28 @@ return [
     | here — never a new orchestrator class.
     |
     */
+    /*
+    |--------------------------------------------------------------------------
+    | Document freshness policies
+    |--------------------------------------------------------------------------
+    |
+    | How old a source document is allowed to be before a data-source module
+    | rejects it — a workflow-level policy decision, not something a module
+    | (e.g. BizFileUploadDataSource) hardcodes, since different consumers
+    | of the same document type can have different limits. `require_date`
+    | controls whether a document whose date couldn't be parsed at all is
+    | rejected outright or allowed through (recorded as 'unknown' rather
+    | than validated) — false here so a specimen/placeholder-dated document
+    | can still be used to exercise the rest of the flow.
+    |
+    */
+    'document_freshness' => [
+        'acra_business_profile' => [
+            'max_age_days' => 30,
+            'require_date' => false,
+        ],
+    ],
+
     'workflows' => [
         // The applicant's Source Selection page renders whatever this list
         // resolves to (via WorkflowEngine::selectableOptions) — adding a

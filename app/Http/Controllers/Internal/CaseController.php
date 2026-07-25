@@ -54,7 +54,7 @@ class CaseController extends Controller
             'Sentro Web / Sanctions Screening' => $case->screeningResults->firstWhere('type', 'sentro_web')?->status ?? 'not_started',
             'Risk Assessment' => $case->riskAssessments->first()?->rating ? 'complete' : 'not_started',
             'Compliance Approval' => $case->complianceDecisions->first()?->decision ?? 'not_started',
-            'Appointment Letter' => $case->appointmentLetter?->file_path ? 'complete' : 'not_started',
+            'Appointment Letter' => $case->appointmentLetter?->document_id ? 'complete' : 'not_started',
             'Signature (Singpass Sign)' => $signedAgreement ? 'signed' : ($latestSignatureRequest?->status ?? 'not_started'),
             'Payment' => $case->paymentRecord?->status ?? 'not_started',
         ];
@@ -69,7 +69,7 @@ class CaseController extends Controller
     {
         abort_unless($document->onboarding_case_id === $case->id, 404);
 
-        return Storage::download($document->file_path, $document->original_filename);
+        return $document->disk()->download($document->resolvedFilePath(), $document->resolvedOriginalFilename());
     }
 
     /**

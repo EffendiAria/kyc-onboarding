@@ -2,6 +2,7 @@
 
 namespace App\Workflow;
 
+use App\Models\Document;
 use App\Models\OnboardingCase;
 use RuntimeException;
 
@@ -39,10 +40,7 @@ class WorkflowContext
     public function set(string $path, mixed $value): void
     {
         match ($path) {
-            'engagement.appointment_letter_path' => $this->case->appointmentLetter()->updateOrCreate(
-                [],
-                ['file_path' => $value, 'sent_at' => now()]
-            ),
+            'engagement.appointment_letter_path' => $this->setAppointmentLetterPath($value),
             // A single write path for the whole bundle a data-source module
             // produces, rather than one call per field — company data,
             // unlike most dictionary entries, always arrives as one
@@ -54,12 +52,34 @@ class WorkflowContext
     }
 
     /**
-     * @param  array{source: string, data?: array, field_sources?: array, parties?: array}  $value
+     * The path written here always comes from DocumentIngestionService (the
+     * only writer to the documents ledger), so it resolves back to the
+     * Document row it was just created as — this is how the appointment
+     * letter picks up its document_id without the module touching Eloquent
+     * relations directly.
+     */
+    private function setAppointmentLetterPath(string $path): void
+    {
+        $document = Document::where('onboarding_case_id', $this->case->id)
+            ->where('file_path', $path)
+            ->latest('id')
+            ->first();
+
+        $this->case->appointmentLetter()->updateOrCreate(
+            [],
+            ['file_path' => $path, 'document_id' => $document?->id, 'sent_at' => now()]
+        );
+    }
+
+    /**
+     * @param  array{source: string, source_document_id?: ?int, source_document_date?: ?string, data?: array, field_sources?: array, parties?: array}  $value
      */
     private function setCompanyProfile(array $value): void
     {
         $profile = $this->case->companyProfile()->updateOrCreate([], [
             'source' => $value['source'],
+            'document_id' => $value['source_document_id'] ?? null,
+            'source_document_date' => $value['source_document_date'] ?? null,
             'data' => $value['data'] ?? [],
             'field_sources' => $value['field_sources'] ?? [],
         ]);

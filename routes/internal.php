@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Internal\AuthController;
 use App\Http\Controllers\Internal\CaseController;
+use App\Http\Controllers\Internal\DocumentController;
 use App\Http\Controllers\Internal\SignSimulatorController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,6 +15,8 @@ Route::prefix('internal')->name('internal.')->group(function () {
 
     Route::middleware(['auth', 'role:staff'])->group(function () {
         Route::get('/cases', [CaseController::class, 'index'])->name('cases.index');
+        Route::get('/documents', [DocumentController::class, 'index'])->name('documents.index');
+        Route::get('/documents/{document}', [DocumentController::class, 'download'])->name('documents.download');
         Route::get('/cases/{case}', [CaseController::class, 'show'])->name('cases.show');
         Route::get('/cases/{case}/documents/{document}', [CaseController::class, 'downloadDocument'])->name('cases.documents.download');
         Route::post('/cases/{case}/approve-compliance', [CaseController::class, 'approveCompliance'])->name('cases.approve-compliance');

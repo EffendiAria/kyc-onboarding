@@ -4,41 +4,59 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Internal — Compliance')</title>
+    @include('layouts.partials.tokens')
     <style>
-        * { box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: #12141a; color: #e5e7eb; }
-        header { background: #1a1d26; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #262a36; }
-        header a { color: #e5e7eb; text-decoration: none; font-weight: 600; }
-        .shell { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #262a36; font-size: 14px; }
-        .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #262a36; }
-        .badge.complete, .badge.approved { background: #1c6b2c; }
-        .badge.not_started { background: #3a3f4d; }
-        .card { background: #1a1d26; border-radius: 10px; padding: 22px; margin-top: 16px; }
-        .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: #262a36; color: #8ab4ff; padding: 1px 5px; border-radius: 3px; font-size: 0.9em; }
-        dt { font-size: 12px; color: #9aa1b1; margin-top: 8px; }
-        dd { margin: 0; font-size: 14px; }
-        form.inline { display: inline; }
-        input[type=email], input[type=password] { width: 100%; padding: 9px 10px; border-radius: 6px; border: 1px solid #333846; background: #0f1117; color: #e5e7eb; margin-bottom: 12px; }
-        button { background: #3457d5; color: #fff; border: none; padding: 9px 16px; border-radius: 6px; cursor: pointer; }
-        .errors { background: #3a1f1f; border: 1px solid #6b2f2f; padding: 10px 12px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; }
-        .tabs { display: flex; gap: 4px; margin-top: 20px; border-bottom: 1px solid #262a36; }
-        .tab-button { background: transparent; color: #9aa1b1; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 10px 16px; font-size: 14px; cursor: pointer; }
-        .tab-button.active { color: #e5e7eb; border-bottom-color: #3457d5; }
-        .tab-button:hover { color: #e5e7eb; }
+        .shell { max-width: 1000px; margin: 0 auto; padding: 32px 20px 80px; }
+
+        table.data { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+        table.data th {
+            text-align: left; padding: 8px 10px; border-bottom: 2px solid var(--border); color: var(--text-faint);
+            font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; white-space: nowrap;
+        }
+        table.data td { padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+        table.data tr:last-child td { border-bottom: none; }
+
+        .mono {
+            font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--surface-muted);
+            color: var(--accent-text); padding: 1px 5px; border-radius: 3px; font-size: 0.9em;
+        }
+
+        .view-toggle {
+            display: inline-flex; background: var(--surface-muted); border: 1px solid var(--border);
+            border-radius: 9px; padding: 3px; gap: 2px;
+        }
+        .view-toggle button {
+            appearance: none; border: none; background: transparent; color: var(--text-muted);
+            font-size: 0.82rem; font-weight: 600; padding: 7px 14px; border-radius: 7px;
+            cursor: pointer; font-family: inherit;
+        }
+        .view-toggle button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+
+        .auth-card { max-width: 360px; margin: 60px auto 0; text-align: left; }
+        .auth-card h1 { font-size: 1.15rem; }
     </style>
 </head>
 <body>
-<header>
-    <a href="{{ route('internal.cases.index') }}">Internal — Compliance</a>
+<div class="topbar">
+    <span class="mark">K</span>
+    <span class="name">KYC Onboarding</span>
+    <span class="staff-badge">Staff</span>
     @auth
-        <form method="POST" action="{{ route('internal.logout') }}" class="inline">
-            @csrf
-            <button type="submit">Log out</button>
-        </form>
+        <nav style="margin-left: 24px; display:flex; gap:16px;">
+            <a href="{{ route('internal.cases.index') }}">Cases</a>
+            <a href="{{ route('internal.documents.index') }}">Documents</a>
+        </nav>
     @endauth
-</header>
+    <div style="margin-left: auto;">
+        @auth
+            <form method="POST" action="{{ route('internal.logout') }}">
+                @csrf
+                <button type="submit" class="btn secondary">Log out</button>
+            </form>
+        @endauth
+    </div>
+</div>
+
 <div class="shell">
     @if ($errors->any())
         <div class="errors">

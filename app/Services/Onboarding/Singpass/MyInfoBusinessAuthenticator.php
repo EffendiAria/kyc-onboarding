@@ -60,7 +60,7 @@ class MyInfoBusinessAuthenticator
     }
 
     /**
-     * @return array{case: OnboardingCase, data: array<string, mixed>, field_sources: array<string, string>, parties: array<int, array<string, mixed>>, individual: array}
+     * @return array{case: OnboardingCase, data: array<string, mixed>, field_sources: array<string, string>, parties: array<int, array<string, mixed>>, individual: array, id_token_claims: array, userinfo_claims: array, request_id: string}
      */
     public function handleCallback(string $code, string $state): array
     {
@@ -88,6 +88,12 @@ class MyInfoBusinessAuthenticator
             'field_sources' => array_fill_keys(array_keys($data), 'myinfo_business'),
             'parties' => $this->mapEntityToParties($entity),
             'individual' => $individual,
+            // The two actual decoded provider responses — not merged_claims,
+            // which is an app-level combination of the two, and not
+            // token_response, which carries the access/refresh tokens.
+            'id_token_claims' => $result['id_token_claims'],
+            'userinfo_claims' => $result['userinfo_claims'],
+            'request_id' => $state,
         ];
     }
 

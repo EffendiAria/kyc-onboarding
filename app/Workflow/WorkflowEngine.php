@@ -30,8 +30,13 @@ class WorkflowEngine
      * Returns null if the step's condition wasn't met (nothing ran), so a
      * caller that needs data back out of a pending step (e.g. a redirect
      * URL) can inspect $result->data.
+     *
+     * @param  array<string, mixed>  $input  Request-specific data a module
+     *   needs beyond the shared context (e.g. an uploaded file) — the
+     *   per-request counterpart to the step's static config. Most modules
+     *   ignore this; a caller with nothing to pass omits it.
      */
-    public function runStep(OnboardingCase $case, string $workflowName, string $stepId): ?ModuleActionResult
+    public function runStep(OnboardingCase $case, string $workflowName, string $stepId, array $input = []): ?ModuleActionResult
     {
         $step = $this->findStep($workflowName, $stepId);
         $context = new WorkflowContext($case);
@@ -43,7 +48,7 @@ class WorkflowEngine
         $module = $this->registry->get($step['module']);
 
         try {
-            $result = $module->handle($step['action'], $context, $step + ['_workflow' => $workflowName]);
+            $result = $module->handle($step['action'], $context, $step + ['_workflow' => $workflowName, '_input' => $input]);
         } catch (Throwable $e) {
             event(new ModuleActionFailed($case, $workflowName, $stepId, $step['module'], $step['action'], $e));
 
